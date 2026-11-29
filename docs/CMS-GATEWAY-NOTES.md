@@ -149,6 +149,34 @@ check the saved markdown: `image:` should start with `/images/uploads/`. If
 it is a bare filename, the fault is on the Gateway media route or the
 backend's media handling, not the build.
 
+### Incident 3b: the image file itself was never saved (Nov 2026)
+
+Found on Throne, where covers still did not show after the build fix: the
+image files referenced by posts did not exist in `images/uploads/` even in a
+checkout that had the posts' markdown. This site shares the same backend code,
+so it had the same fault. Not yet observed on the live EWA site.
+
+**Likely cause (inferred from code, not yet confirmed by a live test):**
+Decap hands images attached to an entry to the backend in `entry.assets`,
+separate from `entry.dataFiles`, and expects the backend to commit them with
+the entry. `persistEntry` in `nexus-gateway-backend.js` only committed
+`dataFiles`, so a post was saved referring to an image that never reached
+GitHub.
+
+**Fix:** `persistEntry` now uploads each asset through the Gateway's `/media`
+route first (sequentially), then commits the post, so a post is never saved
+pointing at a file that failed to upload. This needs a live test.
+
+**Verify:** create a test post with a cover image and publish. On GitHub,
+confirm a new file appears in `images/uploads/` and the post's `image:` value
+starts with `/images/uploads/`. In DevTools Network you should see a
+`POST .../media` before the `POST .../commit`. If no `/media` call appears,
+Decap is not passing assets here and this theory is wrong.
+
+**Existing posts:** posts saved before this fix may reference missing files.
+Open each one in the CMS, re-select the cover image (re-upload it) and publish
+again.
+
 ## Rolling back
 
 `git revert` the relevant commit. If only Decap misbehaves, pin

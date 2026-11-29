@@ -286,6 +286,7 @@ footer a{color:var(--gold-soft); text-decoration:none;}
 .blog-card .d{font-size:0.78rem; color:#8a7a4a; margin-bottom:8px;}
 .blog-card h3{color:var(--green-deep); font-size:1.2rem; margin-bottom:8px;}
 .blog-card p{color:#444; font-size:0.92rem;}
+.blog-card .blog-thumb{display:block; width:100%; max-height:200px; object-fit:cover; margin-bottom:14px; border-radius:2px;}
 
 /* ---- homepage "Latest Updates" (blog preview) ---- */
 .updates-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:36px;}
