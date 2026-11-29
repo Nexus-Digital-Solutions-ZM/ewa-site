@@ -177,6 +177,26 @@ Decap is not passing assets here and this theory is wrong.
 Open each one in the CMS, re-select the cover image (re-upload it) and publish
 again.
 
+### Incident 3c: cover image cropped on post pages (Nov 2026)
+
+Found on Throne: a tall portrait cover was centre-cropped by `.post-hero`
+(`width:100%`, `max-height:420px`, `object-fit:cover`), cutting off the head.
+This site had the same rule, so the same change was made. Not yet observed on
+the live EWA site.
+
+**Fix (`styles.css` only):**
+- `.post-hero` now shows the whole photo uncropped and centred
+  (`object-fit:contain`, `width:auto`, max height `min(560px,75vh)`). The
+  mobile rule changed from `max-height:220px` to `70vh` so tall photos are not
+  cut off on phones. Portrait photos leave empty space at the sides on
+  desktop; that is intended.
+- `.blog-card .blog-thumb` still crops to a card shape but from the top
+  (`object-position:center top`), so heads stay in frame.
+- If a banner look is preferred later, set `.post-hero` back to
+  `width:100%; max-height:420px; object-fit:cover; object-position:center top`.
+
+No favicon change was made on this site.
+
 ## Rolling back
 
 `git revert` the relevant commit. If only Decap misbehaves, pin
