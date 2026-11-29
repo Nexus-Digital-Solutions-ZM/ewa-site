@@ -11,6 +11,26 @@ function slugify(filename) {
   return filename.replace(/\.md$/, '');
 }
 
+// Turn whatever the CMS stored in `image:` into a usable site-root URL.
+// Gateway uploads have been seen stored as a bare filename ("img-2026....jpg"),
+// which would resolve relative to /blog/posts/ and break. Full URLs and
+// root-relative paths pass through unchanged.
+function imageUrl(value) {
+  const v = String(value || '').trim();
+  if (!v) return '';
+  if (/^(https?:)?\/\//i.test(v) || v.startsWith('data:') || v.startsWith('/')) return v;
+  return '/images/uploads/' + v.replace(/^\.?\/*/, '').replace(/^images\/uploads\//, '');
+}
+
+// Escape text that goes inside an HTML attribute.
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// If the file is missing on the server, hide the broken-image icon.
+const HIDE_ON_ERROR = `onerror="this.style.display='none'"`;
+
 function readPosts() {
   if (!fs.existsSync(CONTENT_DIR)) return [];
   const files = fs.readdirSync(CONTENT_DIR).filter(f => f.endsWith('.md'));
@@ -21,7 +41,7 @@ function readPosts() {
       slug: slugify(file),
       title: data.title || 'Untitled',
       date: data.date ? new Date(data.date).toISOString().slice(0, 10) : '',
-      image: data.image || '',
+      image: imageUrl(data.image),
       excerpt: data.excerpt || '',
       body: marked.parse(content || '')
     };
@@ -87,6 +107,7 @@ ${bodyHtml}
 function buildIndex(posts) {
   const cards = posts.map(p => `
     <a class="blog-card" href="/blog/posts/${p.slug}.html">
+      ${p.image ? `<img class="blog-thumb" src="${esc(p.image)}" alt="" loading="lazy" ${HIDE_ON_ERROR}>` : ''}
       <div class="d">${p.date}</div>
       <h3>${p.title}</h3>
       <p>${p.excerpt}</p>
@@ -114,7 +135,7 @@ function buildPost(post) {
   const body = `
 <section class="section-cream post-section">
   <div class="wrap post-body">
-    ${post.image ? `<img class="post-hero" src="${post.image}" alt="${post.title}">` : ''}
+    ${post.image ? `<img class="post-hero" src="${esc(post.image)}" alt="${esc(post.title)}" ${HIDE_ON_ERROR}>` : ''}
     <div class="post-meta">${post.date}</div>
     <h1 class="post-title">${post.title}</h1>
     ${post.body}

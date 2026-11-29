@@ -118,6 +118,37 @@ exchange, stores nothing new, and the Gateway still enforces access.
    first line of `NexusGatewayBackend.prototype.logout`, reproduce, and read
    the stack trace. Do not commit that line.
 
+## Incident 3: blog cover images (found Nov 2026)
+
+**Symptom (seen on Throne):** testimonies show their images, blog posts do
+not. Not yet checked on the live EWA site.
+
+**Cause (from reading this repo; live site not inspected):**
+1. Post pages here already rendered the cover image, but the `/blog/` listing
+   cards ignored it. The cover was also output unescaped.
+2. A stored value can be a bare filename (seen on Throne:
+   `image: img-20261001-wa0004.jpg`) rather than `/images/uploads/<file>`.
+   Resolved relative to `/blog/posts/`, that 404s. Why the CMS stored it
+   without a folder is not established. This site's `config.yml` sets
+   `public_folder: "/images/uploads"`, as Throne's does.
+
+**Fix:**
+- `scripts/build-blog.js`: new `imageUrl()` turns a bare filename into
+  `/images/uploads/<file>` and leaves full URLs and root-relative paths alone.
+  The cover is now shown on `/blog/` cards (`.blog-thumb`) and on the post page
+  (`.post-hero`, now HTML-escaped). A missing
+  file hides itself instead of showing a broken icon.
+- The home page's "Latest Updates" block is deliberately unchanged: it shows
+  no cover images, and `latest.json` carries no `image` field.
+- `styles.css`: `.blog-thumb` style. `.post-hero` already
+  existed.
+
+**Verify after deploy:** a post with a cover image should show it on `/blog/`
+and on the post page, and not on the home page. Create a test post with a cover image and
+check the saved markdown: `image:` should start with `/images/uploads/`. If
+it is a bare filename, the fault is on the Gateway media route or the
+backend's media handling, not the build.
+
 ## Rolling back
 
 `git revert` the relevant commit. If only Decap misbehaves, pin
